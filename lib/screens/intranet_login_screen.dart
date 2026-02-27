@@ -15,7 +15,7 @@ class IntranetLoginScreen extends StatefulWidget {
 
 class _IntranetLoginScreenState extends State<IntranetLoginScreen> {
   // ✅ Обновлённый URL авторизации — теперь используется новый домен
-  static const String authUrl = 'https://intranet.emk.ru/api/auth_router/exhibition_app';
+  static const String authUrl = 'https://intranet.emk.ru/exhibition_app';
 
   final Uri _authEndpoint = Uri.parse(authUrl);
   StreamSubscription<Uri>? _linkSubscription;
@@ -108,11 +108,26 @@ class _IntranetLoginScreenState extends State<IntranetLoginScreen> {
   void _launchAuth() async {
     debugPrint('Попытка открыть URL: $_authEndpoint');
 
+    // Проверяем, можно ли вообще открыть ссылку
     final canLaunch = await canLaunchUrl(_authEndpoint);
     if (!canLaunch) {
       debugPrint('❌ Не могу открыть URL');
+
+      // 🔁 Резервный способ: пытаемся открыть с явным указанием намерения
+      try {
+        await launchUrl(
+          _authEndpoint,
+          mode: LaunchMode.externalApplication,
+          webViewConfiguration: const WebViewConfiguration(),
+        );
+        debugPrint('✅ Ссылка запущена через резервный метод');
+        return;
+      } catch (e) {
+        debugPrint('❌ Резервный метод тоже не сработал: $e');
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось открыть страницу авторизации')),
+        const SnackBar(content: Text('Не удалось открыть браузер. Попробуйте вручную.')),
       );
       return;
     }
